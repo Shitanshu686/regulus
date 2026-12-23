@@ -49,6 +49,54 @@ class InMemoryModelRegistryTest {
         assertThat(registry.getVersionsByName("m")).hasSize(5);
     }
 
+
+    @Test
+    void getAuditHistoryReturnsUnmodifiableCopy() {
+        ModelRegistryEntry entry = registry.register(ModelRegistryEntry.builder()
+                .name("m")
+                .version("1.0")
+                .type(ModelType.LLM)
+                .build());
+        String id = entry.modelId();
+
+        List<ModelAuditEntry> history = registry.getAuditHistory(id);
+        assertThatThrownBy(history::clear)
+                .isInstanceOf(UnsupportedOperationException.class);
+        assertThat(registry.getAuditHistory(id))
+                .hasSize(1)
+                .extracting(ModelAuditEntry::action)
+                .containsExactly(ModelAuditEntry.Action.REGISTER);
+    }
+
+    @Test
+    void getAuditHistoryReturnsSnapshotUnchangedByLaterUpdates() {
+        ModelRegistryEntry entry = registry.register(ModelRegistryEntry.builder()
+                .name("m")
+                .version("1.0")
+                .type(ModelType.LLM)
+                .build());
+        String id = entry.modelId();
+
+        List<ModelAuditEntry> before = registry.getAuditHistory(id);
+        assertThat(before).hasSize(1);
+
+        registry.updateStatus(id, ModelRegistryEntry.ModelStatus.VALIDATING, "tester");
+
+        assertThat(before).hasSize(1);
+        assertThat(registry.getAuditHistory(id))
+                .hasSize(2)
+                .extracting(ModelAuditEntry::action)
+                .containsExactly(ModelAuditEntry.Action.REGISTER, ModelAuditEntry.Action.STATUS_CHANGE);
+    }
+
+    @Test
+    void getAuditHistoryForUnknownModelIsEmptyAndUnmodifiable() {
+        List<ModelAuditEntry> history = registry.getAuditHistory("unknown");
+        assertThat(history).isEmpty();
+        assertThatThrownBy(() -> history.add(null))
+                .isInstanceOf(UnsupportedOperationException.class);
+    }
+
     private void register(String name, String version) {
         registry.register(ModelRegistryEntry.builder()
                 .name(name)

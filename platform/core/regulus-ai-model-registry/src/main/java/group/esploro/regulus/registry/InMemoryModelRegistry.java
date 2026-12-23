@@ -321,7 +321,7 @@ public class InMemoryModelRegistry implements ModelRegistry {
 
     @Override
     public List<ModelAuditEntry> getAuditHistory(String modelId) {
-        return auditLog.getOrDefault(modelId, List.of());
+        return List.copyOf(auditLog.getOrDefault(modelId, List.of()));
     }
 
     private String generateModelId(ModelRegistryEntry entry) {
