@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.assertThatCode;
 
 class InMemoryModelRegistryTest {
@@ -59,13 +60,13 @@ class InMemoryModelRegistryTest {
                 .build());
         String id = entry.modelId();
 
-        List<ModelAuditEntry> history = registry.getAuditHistory(id);
+        List<ModelRegistry.ModelAuditEntry> history = registry.getAuditHistory(id);
         assertThatThrownBy(history::clear)
                 .isInstanceOf(UnsupportedOperationException.class);
         assertThat(registry.getAuditHistory(id))
                 .hasSize(1)
-                .extracting(ModelAuditEntry::action)
-                .containsExactly(ModelAuditEntry.Action.REGISTER);
+                .extracting(ModelRegistry.ModelAuditEntry::action)
+                .containsExactly("REGISTER");
     }
 
     @Test
@@ -77,21 +78,21 @@ class InMemoryModelRegistryTest {
                 .build());
         String id = entry.modelId();
 
-        List<ModelAuditEntry> before = registry.getAuditHistory(id);
+        List<ModelRegistry.ModelAuditEntry> before = registry.getAuditHistory(id);
         assertThat(before).hasSize(1);
 
-        registry.updateStatus(id, ModelRegistryEntry.ModelStatus.VALIDATING, "tester");
+        registry.updateStatus(id, ModelRegistryEntry.ModelStatus.VALIDATION, "tester");
 
         assertThat(before).hasSize(1);
         assertThat(registry.getAuditHistory(id))
                 .hasSize(2)
-                .extracting(ModelAuditEntry::action)
-                .containsExactly(ModelAuditEntry.Action.REGISTER, ModelAuditEntry.Action.STATUS_CHANGE);
+                .extracting(ModelRegistry.ModelAuditEntry::action)
+                .containsExactly("REGISTER", "STATUS_CHANGE");
     }
 
     @Test
     void getAuditHistoryForUnknownModelIsEmptyAndUnmodifiable() {
-        List<ModelAuditEntry> history = registry.getAuditHistory("unknown");
+        List<ModelRegistry.ModelAuditEntry> history = registry.getAuditHistory("unknown");
         assertThat(history).isEmpty();
         assertThatThrownBy(() -> history.add(null))
                 .isInstanceOf(UnsupportedOperationException.class);
